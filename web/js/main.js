@@ -15,7 +15,7 @@ const view = state.get("map") ?? DEFAULT_VIEW;
 
 const map = new maplibregl.Map({
   container: "map",
-  style: "https://tiles.openfreemap.org/styles/positron",
+  style: "https://tiles.openfreemap.org/styles/bright",
   center: [view.lon, view.lat],
   zoom: view.zoom,
   attributionControl: { compact: true },
