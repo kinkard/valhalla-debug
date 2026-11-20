@@ -68,8 +68,8 @@ impl Expansion {
         let origin = tree.points.first().map_or([0.0, 0.0], |p| project(*p));
         let points: Vec<[f32; 2]> = tree
             .points
-            .iter()
-            .map(|&p| {
+            .into_iter()
+            .map(|p| {
                 let w = project(p);
                 [(w[0] - origin[0]) as f32, (w[1] - origin[1]) as f32]
             })
