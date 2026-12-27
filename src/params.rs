@@ -4,7 +4,7 @@
 use std::sync::LazyLock;
 
 use axum::extract::Query;
-use maud::{Markup, html};
+use maud::{Html, html};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -69,16 +69,16 @@ impl CostingQuery {
 }
 
 /// `GET /ui/params?costing=auto`: the whole panel, with the form for `costing`.
-pub async fn panel(Query(query): Query<CostingQuery>) -> Markup {
+pub async fn panel(Query(query): Query<CostingQuery>) -> Html {
     render_panel(query.costing())
 }
 
 /// `GET /ui/params/form?costing=auto`: only the form, swapped in when the costing changes.
-pub async fn form(Query(query): Query<CostingQuery>) -> Markup {
+pub async fn form(Query(query): Query<CostingQuery>) -> Html {
     render_form(query.costing())
 }
 
-fn render_panel(costing: &str) -> Markup {
+fn render_panel(costing: &str) -> Html {
     html! {
         h2.panel-title {
             span { "Request options" }
@@ -93,7 +93,7 @@ fn render_panel(costing: &str) -> Markup {
     }
 }
 
-fn render_form(costing: &str) -> Markup {
+fn render_form(costing: &str) -> Html {
     // Valhalla's spec gives bus and taxi auto's options
     let own_key = if matches!(costing, "bus" | "taxi") {
         "auto"
@@ -145,7 +145,7 @@ fn render_form(costing: &str) -> Markup {
     }
 }
 
-fn costing_selector(current: &str) -> Markup {
+fn costing_selector(current: &str) -> Html {
     html! {
         div.seg.params-costing role="group" aria-label="Costing" {
             @for (costing, label) in COSTINGS {
@@ -162,7 +162,7 @@ fn costing_selector(current: &str) -> Markup {
 }
 
 /// `date_time` as a type select plus a local date-time shown only for the types that need one.
-fn time_rows() -> Markup {
+fn time_rows() -> Html {
     let types = [
         ("0", "Current"),
         ("1", "Depart at"),
@@ -202,7 +202,7 @@ fn time_rows() -> Markup {
 }
 
 /// A collapsible group of option rows.
-fn group(id: &str, title: &str, opts: &[&Opt], prefix: &str) -> Markup {
+fn group(id: &str, title: &str, opts: &[&Opt], prefix: &str) -> Html {
     if opts.is_empty() {
         return html! {};
     }
@@ -217,24 +217,26 @@ fn group(id: &str, title: &str, opts: &[&Opt], prefix: &str) -> Markup {
 }
 
 /// One option row: readable label with the exact key, a typed control, unit and reset.
-fn field(opt: &Opt, path: &str) -> Markup {
+fn field(opt: &Opt, path: &str) -> Html {
     let unit = unit(opt.name);
     let label = readable(opt.name);
     html! { (row(path, &label, opt.name, unit, control(opt, path))) }
 }
 
-fn row(path: &str, label: &str, key: &str, unit: &str, control: Markup) -> Markup {
+fn row(path: &str, label: &str, key: &str, unit: &str, control: Html) -> Html {
     let name = html! { span.prow-name { (label) } (key_markup(key)) };
+    let control = control.into_string();
     html! {
         div.prow {
             // A checkbox list is a fieldset, which a <label for> can't target
-            @if control.0.starts_with("<fieldset") {
+            @if control.starts_with("<fieldset") {
                 div.prow-label { (name) }
             } @else {
                 label.prow-label for=(field_id(path)) { (name) }
             }
             div.prow-ctl {
-                (control)
+                // XSS-SAFETY: `control` is the string of an `Html` value
+                (Html::from_already_escaped(control))
                 span.prow-unit { (unit) }
                 (reset_button(path))
             }
@@ -244,7 +246,7 @@ fn row(path: &str, label: &str, key: &str, unit: &str, control: Markup) -> Marku
 }
 
 /// The exact option key, breakable after underscores so long keys wrap at word boundaries.
-fn key_markup(key: &str) -> Markup {
+fn key_markup(key: &str) -> Html {
     html! {
         code.prow-key {
             @for (i, part) in key.split('_').enumerate() {
@@ -255,7 +257,7 @@ fn key_markup(key: &str) -> Markup {
     }
 }
 
-fn reset_button(path: &str) -> Markup {
+fn reset_button(path: &str) -> Html {
     html! {
         button.btn.btn-ghost.btn-icon.prow-reset type="button" data-reset=(path)
             title="Reset to default" aria-label={"Reset " (path)} { "\u{d7}" }
@@ -264,7 +266,7 @@ fn reset_button(path: &str) -> Markup {
 
 /// By the option's `type` and `enum`: a list of checkboxes for an array of enum values, JSON for
 /// other arrays and objects.
-fn control(opt: &Opt, path: &str) -> Markup {
+fn control(opt: &Opt, path: &str) -> Html {
     let id = field_id(path);
     let default = opt.default();
     let default_attr = default_json(default);

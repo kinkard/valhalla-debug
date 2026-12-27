@@ -15,8 +15,8 @@ lto = "thin"
 axum = "0.8"
 clap = { version = "4", features = ["derive", "env"] }
 libc = "0.2"
-maud = { version = "0.27", features = ["axum"] }
-pmtiles = { version = "0.26", default-features = false, features = ["write"] }
+maud = { version = "0.28", features = ["axum", "json"] }
+pmtiles = { version = "0.28", default-features = false, features = ["write"] }
 polyline-iter = "0.4"
 prost = "0.14"
 reqwest = { version = "0.13", default-features = false, features = ["json"] }
@@ -31,4 +31,4 @@ valhalla = "0.7"
 zlib-rs = "0.6"
 
 [dev-dependencies]
-serde-saphyr = { version = "2", default-features = false, features = ["deserialize"] }
+serde-saphyr = { version = "3", default-features = false, features = ["deserialize"] }

@@ -1,7 +1,7 @@
-ARG RUST_VERSION=1.99
+ARG RUST_VERSION=1.100
 FROM rust:${RUST_VERSION}-slim-trixie AS builder
 
-# Rust 1.99 is built on LLVM 23: clang/lld must be the same major for `-Clinker-plugin-lto`, bump them together.
+# Rust 1.100 is built on LLVM 23: clang/lld must be the same major for `-Clinker-plugin-lto`, bump them together.
 ARG LLVM_VERSION=23
 
 # LLVM toolchain from apt.llvm.org, as Debian trixie ships only LLVM 19

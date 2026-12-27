@@ -4,7 +4,7 @@
 use std::{fmt::Write as _, time::Instant};
 
 use axum::{Json, extract::State, http::StatusCode};
-use maud::{Markup, PreEscaped, html};
+use maud::{Html, html, json::Json as HtmlJson};
 use prost::Message;
 use serde::Serialize;
 use valhalla::proto::{
@@ -40,7 +40,7 @@ const ELEVATION_INTERVAL: f32 = 30.0;
 
 /// `POST /ui/route` with the page's [`Spec`]: answers 200 with a panel fragment, Valhalla's errors
 /// included. The page selects the route to show.
-pub async fn route_panel(State(state): State<AppState>, Json(spec): Json<Spec>) -> Markup {
+pub async fn route_panel(State(state): State<AppState>, Json(spec): Json<Spec>) -> Html {
     let (api, mut warnings) = match request::options(&spec, Action::Route) {
         Ok((options, warnings)) => (route_request(options), warnings),
         Err(err) => return error_panel(&Error::new(StatusCode::BAD_REQUEST, err), 0),
@@ -399,7 +399,7 @@ fn render_panel(
     routes: &[Trip],
     warnings: &[CodedDescription],
     ms: u64,
-) -> Markup {
+) -> Html {
     let units = options.units();
     let best = |f: fn(&Summary) -> f64| {
         routes
@@ -458,13 +458,13 @@ fn render_panel(
             (route_details(i, trip, units, warnings))
         }
         script.rt-meta type="application/json" {
-            // `<` only occurs inside JSON strings, where `<` means the same: `</script>` can't end it early
-            (PreEscaped(serde_json::to_string(&meta).unwrap_or_default().replace('<', "\\u003c")))
+            // `HtmlJson` escapes `<`, `>` and `&` inside strings, so `</script>` can't end the element early
+            (HtmlJson(&meta))
         }
     }
 }
 
-fn route_details(index: usize, trip: &Trip, units: Units, warnings: &[CodedDescription]) -> Markup {
+fn route_details(index: usize, trip: &Trip, units: Units, warnings: &[CodedDescription]) -> Html {
     let s = &trip.summary;
     let flags = trip.flags();
     let maneuvers: usize = trip.legs.iter().map(|l| l.maneuvers.len()).sum();
@@ -590,7 +590,7 @@ fn error_hint(code: u64) -> Option<&'static str> {
 }
 
 /// No `.rt-meta`: the page reads the message from `.rt-error-message`.
-fn error_panel(err: &Error, ms: u64) -> Markup {
+fn error_panel(err: &Error, ms: u64) -> Html {
     let hint = match err.code {
         Some(code) => error_hint(code),
         None if err.message.starts_with("Failed to reach Valhalla") => {

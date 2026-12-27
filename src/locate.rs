@@ -6,7 +6,7 @@ use axum::{
     extract::{Query, State, rejection::QueryRejection},
     http::StatusCode,
 };
-use maud::{Markup, html};
+use maud::{Html, html};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use valhalla::{Access, GraphId, proto};
@@ -72,7 +72,7 @@ impl Params {
 pub async fn locate(
     State(state): State<AppState>,
     query: Result<Query<Params>, QueryRejection>,
-) -> (StatusCode, Markup) {
+) -> (StatusCode, Html) {
     let params = match query {
         Ok(Query(params)) => params,
         Err(err) => {
@@ -352,7 +352,7 @@ fn day_path(day: &[u32], lo: f64, hi: f64) -> String {
 
 /// Predicted speeds, one day at a time: the day of the weekly minimum first, the others with the
 /// day buttons. Days that reach the weekly minimum are marked, the week's extremes labeled.
-fn speeds_section(edge: &Value) -> Markup {
+fn speeds_section(edge: &Value) -> Html {
     let speeds: Vec<u32> = array(edge, "/predicted_speeds")
         .iter()
         .filter_map(|v| v.as_u64().and_then(|s| u32::try_from(s).ok()))
@@ -437,7 +437,7 @@ fn raw_json(edge: &Value) -> String {
     serde_json::to_string_pretty(&edge).unwrap_or_default()
 }
 
-fn render(params: &Params, response: &Value) -> Markup {
+fn render(params: &Params, response: &Value) -> Html {
     let location = response.get(0).unwrap_or(&Value::Null);
     let all = candidates(response);
     let costing = &params.spec.costing;
@@ -494,7 +494,7 @@ fn render(params: &Params, response: &Value) -> Markup {
     }
 }
 
-fn error_card(message: &str, hint: &str) -> Markup {
+fn error_card(message: &str, hint: &str) -> Html {
     html! {
         div.loc-error role="alert" {
             p { strong { (message) } }
@@ -503,7 +503,7 @@ fn error_card(message: &str, hint: &str) -> Markup {
     }
 }
 
-fn access_badges(access: Option<Access>, mode: Option<Access>) -> Markup {
+fn access_badges(access: Option<Access>, mode: Option<Access>) -> Html {
     let Some(access) = access else {
         return html! { span.muted { "unknown" } };
     };
@@ -518,7 +518,7 @@ fn access_badges(access: Option<Access>, mode: Option<Access>) -> Markup {
     }
 }
 
-fn speed_cell(label: &str, value: Option<String>) -> Markup {
+fn speed_cell(label: &str, value: Option<String>) -> Html {
     html! {
         div.loc-stat {
             span.muted { (label) }
@@ -540,7 +540,7 @@ fn candidate_panel(
     c: &CandidateRef,
     all: &[CandidateRef],
     mode: Option<Access>,
-) -> Markup {
+) -> Html {
     let e = c.value;
     let coords = edge_coords(e);
     let snap = num(e, "/correlated_lon")
